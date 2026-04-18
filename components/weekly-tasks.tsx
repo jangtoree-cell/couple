@@ -4,6 +4,16 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { Plus, Check, Calendar, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import type { Author } from "@/contexts/auth-context"
 import { useAuthor } from "@/contexts/auth-context"
 import { AuthorBadge } from "@/components/author-badge"
@@ -120,6 +130,7 @@ export function WeeklyTasks() {
   const [newTask, setNewTask] = useState("")
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<{ dateKey: string; taskId: string } | null>(null)
 
   const now = useMemo(() => new Date(), [])
   const thisWeekKeys = useMemo(() => getWeekDatesFromSunday(now), [now])
@@ -234,10 +245,15 @@ export function WeeklyTasks() {
     }))
   }
 
-  const deleteTask = async (dateKey: string, taskId: string) => {
+  const confirmDeleteTask = async () => {
+    if (!deleteTarget) return
+    const { dateKey, taskId } = deleteTarget
     const list = tasks[dateKey] || []
     const task = list.find((x) => x.id === taskId)
-    if (!task || task.author !== currentAuthor) return
+    if (!task || task.author !== currentAuthor) {
+      setDeleteTarget(null)
+      return
+    }
     const sb = getSupabaseBrowserClient()
     if (!sb) return
     const { error: delErr } = await sb.from("tasks").delete().eq("id", taskId)
@@ -249,6 +265,7 @@ export function WeeklyTasks() {
       ...prev,
       [dateKey]: (prev[dateKey] || []).filter((x) => x.id !== taskId),
     }))
+    setDeleteTarget(null)
   }
 
   /** 서울·뉴욕 오늘이 겹칠 때: 안쪽 빨강 2px + 간격 + 바깥 파랑 3px(두께 차이로 둘 다 보임) */
@@ -328,6 +345,27 @@ export function WeeklyTasks() {
         날짜는 한국(서울) 기준이에요. <span className="text-blue-600 font-medium">파란 테두리(조금 두껍게)</span>는 한국 오늘,{" "}
         <span className="text-red-600 font-medium">빨간 테두리(얇게)</span>는 뉴욕 오늘이에요. 둘 다 해당되면 안쪽 빨강·바깥 파랑으로 겹쳐 보여요.
       </p>
+      <p className="text-[12px] sm:text-xs text-muted-foreground leading-relaxed -mt-2 mb-4">
+        아래 할 일은 「향후 일정」과 같은 목록이에요. 한쪽에서 바꾸면 같이 반영됩니다.
+      </p>
+
+      <AlertDialog open={deleteTarget !== null} onOpenChange={(o) => !o && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>삭제하시겠습니까?</AlertDialogTitle>
+            <AlertDialogDescription>이 할 일을 삭제하면 향후 일정에서도 사라집니다.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>취소</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => void confirmDeleteTask()}
+            >
+              삭제
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {error && (
         <p className="text-[15px] sm:text-sm leading-snug text-destructive mb-3" role="alert">
@@ -397,7 +435,7 @@ export function WeeklyTasks() {
                     {task.author === currentAuthor && (
                       <button
                         type="button"
-                        onClick={() => void deleteTask(selectedDate, task.id)}
+                        onClick={() => setDeleteTarget({ dateKey: selectedDate, taskId: task.id })}
                         className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 shrink-0 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
                         aria-label="할 일 삭제"
                       >

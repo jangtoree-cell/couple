@@ -4,6 +4,16 @@ import { useCallback, useEffect, useState } from "react"
 import { ArrowLeft, Plus, X, StickyNote } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import type { Author } from "@/contexts/auth-context"
 import { useAuthor } from "@/contexts/auth-context"
 import { AuthorBadge } from "@/components/author-badge"
@@ -44,6 +54,7 @@ export function MemoBoard() {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [deleteMemoId, setDeleteMemoId] = useState<string | null>(null)
 
   const loadMemos = useCallback(async () => {
     const sb = getSupabaseBrowserClient()
@@ -114,7 +125,9 @@ export function MemoBoard() {
     setIsAdding(false)
   }
 
-  const removeMemo = async (id: string) => {
+  const confirmRemoveMemo = async () => {
+    if (!deleteMemoId) return
+    const id = deleteMemoId
     const sb = getSupabaseBrowserClient()
     if (!sb) return
     const { error: delErr } = await sb.from("memos").delete().eq("id", id)
@@ -123,6 +136,7 @@ export function MemoBoard() {
       return
     }
     setMemos((prev) => prev.filter((m) => m.id !== id))
+    setDeleteMemoId(null)
   }
 
   if (!open) {
@@ -173,6 +187,24 @@ export function MemoBoard() {
         </p>
       )}
 
+      <AlertDialog open={deleteMemoId !== null} onOpenChange={(o) => !o && setDeleteMemoId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>삭제하시겠습니까?</AlertDialogTitle>
+            <AlertDialogDescription>이 메모를 삭제합니다. 되돌릴 수 없어요.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>취소</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => void confirmRemoveMemo()}
+            >
+              삭제
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {isAdding && (
         <div className="mb-4 p-3 rounded-lg border border-dashed border-primary/50 bg-primary/5">
           <Textarea
@@ -210,7 +242,7 @@ export function MemoBoard() {
             >
               <button
                 type="button"
-                onClick={() => void removeMemo(memo.id)}
+                onClick={() => setDeleteMemoId(memo.id)}
                 className="absolute top-2 right-2 min-h-10 min-w-10 inline-flex items-center justify-center rounded-lg opacity-100 sm:opacity-0 sm:group-hover:opacity-100 text-foreground/50 hover:text-destructive hover:bg-destructive/10 transition-opacity"
                 aria-label="메모 삭제"
               >

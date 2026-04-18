@@ -110,6 +110,25 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=여기에 공개 키 붙여넣기
 3. 값은 Supabase **API** 페이지에 있는 것과 **동일**하게 넣습니다.
 4. 배포를 다시 실행합니다.
 
+### Git에 Supabase 키를 넣지 않는 이유
+
+- `.env.local` 은 **`.gitignore`에 의해 커밋되지 않습니다.** (의도된 설정입니다.)
+- 키가 Git에 올라가면 **저장소가 공개됐을 때 누구나 복사**할 수 있고, 과거 커밋에도 남아 지우기 어렵습니다.
+- 배포용 값은 **Vercel → Settings → Environment Variables** 에만 넣고, 로컬 개발은 각자 PC의 `.env.local` 로 관리합니다.
+
+### 배포 주소를 열 때 “Vercel 로그인”이 뜨는 경우
+
+앱 코드가 아니라 **Vercel 프로젝트 보호 설정** 때문인 경우가 많습니다.
+
+1. Vercel 대시보드에서 해당 프로젝트를 엽니다.
+2. **Settings** → **Deployment Protection** (또는 **Authentication**) 으로 갑니다.
+3. **Production** 배포에 대해 다음을 확인합니다.
+   - **Vercel Authentication** 이 켜져 있으면, 팀에 초대되지 않은 사람은 Vercel 계정으로 로그인하라는 화면이 뜰 수 있습니다.  
+     → 부부만 쓰는 공개 페이지라면 Production에 대해 **보호를 끄거나**, “로그인 없이 열 수 있게” 허용하는 옵션으로 바꿉니다.
+   - **Password Protection** 만 켜져 있다면, 비밀번호만 알면 되고 Vercel 계정은 필요 없습니다.
+
+4. 상대방에게는 **`https://프로젝트이름.vercel.app` 같은 Production URL** 을 보내고, **Preview(미리보기) 링크**가 아닌지 확인합니다. (팀 설정에 따라 Preview만 보호되는 경우도 있습니다.)
+
 ---
 
 ## 보안에 대한 짧은 설명
